@@ -24,9 +24,8 @@ per dataset x model, on the TEST scenes:
      Pool test cubes (>=1 change point, >=1 no-change point, >=1 predicted-no-change
      point); regress the full-cube oracle tau on per-cube no-change features
      (count, mean, std, median, MAD, q90, q99, no-change fraction, cube size).
-     5-fold CV R^2 for a linear model (the two_moment family lives here) and a
-     random forest (an "any reasonable function of these features" bound), plus the
-     Spearman correlation between the DEPLOYED two_moment taus and the oracle taus.
+     5-fold CV R^2 for a linear model and a random forest (an "any reasonable
+     function of these features" bound).
 
 Outputs: results/estimator_autopsy.csv (upserted by dataset) + a printed table.
 Torch-free, local CPU:  python src/estimator_autopsy.py --config configs/urb3dcd_v2_ld.yaml
@@ -39,19 +38,18 @@ import csv
 import argparse
 import numpy as np
 import yaml
-from scipy.stats import spearmanr
 from sklearn.linear_model import LinearRegression
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.model_selection import KFold, cross_val_score
 
-from calibrate import TAU_GRID, MIN_NC
+from calibrate import TAU_GRID
 from calibrate_v2 import OFFSET, ALPHA_GRID, load_split_scores, precompute_scene, cube_quantile
 
 # ALPHA_GRID indices of the two tail quantiles used as regression features.
 AI_90 = int(np.argmin(np.abs(ALPHA_GRID - 0.90)))
 AI_99 = int(np.argmin(np.abs(ALPHA_GRID - 0.99)))
 
-# The two_moment family sees only the no-change side of the score distribution.
+# The first nine features see only the no-change side of the score distribution.
 # The change-side features below test whether the oracle tau needs BOTH sides
 # (the oracle threshold sits in the gap between the two clusters).
 FEATURE_NAMES = ["log_n_nc", "frac_nc", "mean_nc", "std_nc", "med_nc", "mad_nc",
@@ -122,23 +120,20 @@ def f1_from_counts(tp, fp, fn):
 
 
 def load_fitted(dataset, model):
-    """Deployed global tau and two_moment (c, lambda, fallback) from the frozen Task 7 JSONs."""
+    """Deployed global f1_optimal tau from the calibration JSON."""
     with open(os.path.join("calibration", dataset, model, "f1_optimal.json")) as f:
-        global_tau = float(json.load(f)["fitted_params"]["tau"])
-    with open(os.path.join("calibration", dataset, model, "two_moment.json")) as f:
-        p = json.load(f)["fitted_params"]
-    return global_tau, float(p["c"]), float(p["lambda"]), float(p["fallback_tau"])
+        return float(json.load(f)["fitted_params"]["tau"])
 
 
 def autopsy_model(test, dataset, model):
     """All autopsy quantities for one model's test scenes."""
-    global_tau, tm_c, tm_lam, tm_fb = load_fitted(dataset, model)
+    global_tau = load_fitted(dataset, model)
     rng = np.random.default_rng(42)                      # one stream; scene order is sorted, so reproducible
 
     # Pooled split-half counts, accumulated across scenes.
     acc = {name: [0, 0, 0] for name in ["oracleB", "crossfit", "globalB", "oracle_full"]}
     n_cubes_total, n_pos_cubes = 0, 0
-    feats, oracle_taus, tm_taus = [], [], []
+    feats, oracle_taus = [], []
 
     for rec in test:
         pre = precompute_scene(rec)                      # per-cube nc stats reused as features
@@ -178,7 +173,7 @@ def autopsy_model(test, dataset, model):
             f = np.column_stack([
                 np.log1p(pre["n_nc"][use]),               # size of the nc population
                 pre["n_nc"][use] / n_total[use],          # predicted no-change fraction
-                pre["mean"][use], pre["std"][use],        # the two_moment ingredients
+                pre["mean"][use], pre["std"][use],        # no-change moments
                 pre["med"][use], pre["mad"][use],         # their robust counterparts
                 pre["q_by_alpha"][AI_90][use], pre["q_by_alpha"][AI_99][use],
                 np.log1p(n_total[use]),                   # cube population size
@@ -187,10 +182,6 @@ def autopsy_model(test, dataset, model):
             ])
             feats.append(f)
             oracle_taus.append(tau_full[use])
-            # The DEPLOYED two_moment tau for the same cubes (frozen c, lambda, fallback).
-            tm = np.clip(tm_c + pre["mean"] + tm_lam * pre["std"], 0.0, 1.0)
-            tm = np.where(pre["n_nc"] < MIN_NC, tm_fb, tm)
-            tm_taus.append(tm[use])
 
     # Pooled F1s and the headroom decomposition on the B half.
     f1 = {name: f1_from_counts(*counts) for name, counts in acc.items()}
@@ -212,7 +203,6 @@ def autopsy_model(test, dataset, model):
     if feats and sum(len(x) for x in oracle_taus) >= 30:
         X = np.concatenate(feats)
         y = np.concatenate(oracle_taus)
-        tm = np.concatenate(tm_taus)
         cv = KFold(n_splits=5, shuffle=True, random_state=42)
         X_nc = X[:, :9]                                   # the first 9 features are nc-side only
 
@@ -221,18 +211,15 @@ def autopsy_model(test, dataset, model):
 
         rf = lambda: RandomForestRegressor(n_estimators=200, min_samples_leaf=5,
                                            random_state=42, n_jobs=-1)
-        rho = spearmanr(tm, y).correlation                # deployed two_moment tau vs oracle tau
         row.update({"n_reg_cubes": len(y),
                     "linreg_cv_r2_nconly": cv_r2(LinearRegression(), X_nc),
                     "rf_cv_r2_nconly": cv_r2(rf(), X_nc),
                     "linreg_cv_r2_bothsides": cv_r2(LinearRegression(), X),
-                    "rf_cv_r2_bothsides": cv_r2(rf(), X),
-                    "spearman_tm_oracle": round(float(rho), 4) if np.isfinite(rho) else ""})
+                    "rf_cv_r2_bothsides": cv_r2(rf(), X)})
     else:
         row.update({"n_reg_cubes": sum(len(x) for x in oracle_taus),
                     "linreg_cv_r2_nconly": "", "rf_cv_r2_nconly": "",
-                    "linreg_cv_r2_bothsides": "", "rf_cv_r2_bothsides": "",
-                    "spearman_tm_oracle": ""})
+                    "linreg_cv_r2_bothsides": "", "rf_cv_r2_bothsides": ""})
     return row
 
 
@@ -258,19 +245,18 @@ def main():
               "oracle_full_f1", "globalB_f1", "oracleB_f1", "crossfit_f1", "optimism_gap",
               "reported_headroom_B", "honest_headroom_B", "honest_frac",
               "n_reg_cubes", "linreg_cv_r2_nconly", "rf_cv_r2_nconly",
-              "linreg_cv_r2_bothsides", "rf_cv_r2_bothsides", "spearman_tm_oracle"]
+              "linreg_cv_r2_bothsides", "rf_cv_r2_bothsides"]
     rows = []
     for model in models:
         _, test = load_split_scores(os.path.join(pred_root, model), split_of)
         row = autopsy_model(test, dataset, model)
         rows.append(row)
         print("%-18s oracle_full %.4f | B-half: global %.4f  crossfit %.4f  oracle %.4f "
-              "| optimism %.4f  honest/reported %s | R2 nc-only lin %s rf %s  both lin %s rf %s  rho(tm,oracle) %s" % (
+              "| optimism %.4f  honest/reported %s | R2 nc-only lin %s rf %s  both lin %s rf %s" % (
                   model, row["oracle_full_f1"], row["globalB_f1"], row["crossfit_f1"],
                   row["oracleB_f1"], row["optimism_gap"], str(row["honest_frac"]),
                   str(row["linreg_cv_r2_nconly"]), str(row["rf_cv_r2_nconly"]),
-                  str(row["linreg_cv_r2_bothsides"]), str(row["rf_cv_r2_bothsides"]),
-                  str(row["spearman_tm_oracle"])))
+                  str(row["linreg_cv_r2_bothsides"]), str(row["rf_cv_r2_bothsides"])))
 
     # UPSERT by dataset, same discipline as the other results tables.
     out_path = os.path.join("results", "estimator_autopsy.csv")

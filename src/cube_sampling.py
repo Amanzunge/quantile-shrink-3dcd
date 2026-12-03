@@ -82,7 +82,7 @@ def pad_to_length(xyz, n_target):
 
     padded is [n_target, 3] float32 with the real points first and zeros after;
     mask is [n_target] bool, True for real points. Padded slots are placeholders
-    only and must be excluded from the loss and from the two-moment statistics.
+    only and must be excluded from the loss and from the per-cube statistics.
     Input is assumed to hold at most n_target points (FPS already enforced that).
     """
     num_points = xyz.shape[0]

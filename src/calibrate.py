@@ -1,9 +1,9 @@
 """
-calibrate.py - Task 7. Implement all six calibration methods (CLAUDE Section 3),
+calibrate.py - Task 7. Implement the five standard threshold rules (CLAUDE Section 3),
 run them on the saved predictions for every model of one dataset, and write:
   - calibration/<dataset>/<model>/<method>.json   (fitted params, per-scene tau + P/R/F1)
   - results/main_table.csv                          (model x method, val/test F1)
-  - results/two_moment_params_<dataset>.csv         (the (c, lambda) Task 10 transfers)
+The proposed per-cube rule (quantile_shrink) lives in calibrate_v2.py.
 
 The decision is applied PER POINT. Methods differ ONLY in how the threshold tau is
 set. The metric is F1 of the CHANGE class. Everything is fit on VAL and reported on
@@ -21,10 +21,6 @@ Method summary (Section 3, with the decision-threshold conventions confirmed for
   platt                A, B fit by logistic regression of the change log-odds vs labels;
                        p = sigmoid(A*z + B); decide at the fixed 0.5 operating point.
   isotonic             monotonic score->label map fit on pooled val; decide at fixed 0.5.
-  two_moment (OURS)    per-cube tau_i = clip[0,1]( c + mean_nochange_i + lambda*std_nochange_i ).
-                       The no-change subset of a cube is its points with score <= 0.5 (RAW
-                       model call, NO labels). (c, lambda) are two scalars fit ONCE per model
-                       on val by 2D grid search maximizing mean per-scene val F1.
 """
 
 import os
@@ -48,23 +44,13 @@ from diagnose_predictions import f1_from_pred
 TAU_GRID = np.unique(np.concatenate([np.linspace(0.02, 0.98, 49),
                                      [0.001, 0.005, 0.01, 0.015, 0.985, 0.99, 0.995, 0.999, 0.9995, 0.9999]]))
 
-# two_moment fallback: a cube with fewer than this many no-change points has an unstable
-# std and uses the global f1_optimal tau instead (confirmed min_nc for Task 7).
+# Hard small-cube fallback of the plain per-cube quantile rule (calibrate_v2.py): a cube with
+# fewer than this many no-change points uses the global f1_optimal tau instead.
 MIN_NC = 10
 
-# two_moment (c, lambda) search grid. Step is the confirmed 0.02 / 0.1. The grid was widened
-# twice in response to boundary-pinned optima (the sanctioned remedy when an optimum lands on
-# an edge; the fitted (c, lambda) are a reported artifact + Task 10 transfers them, so they
-# must be genuine interior optima):
-#   - Task 7 (LD): c upper 0.4 -> 0.8 after c pinned at 0.4 for three models.
-#   - Task 8 (MS): lambda upper 4.0 -> 8.0 after MS ICP pinned lambda at 3.9 (no-change score
-#     means are low ~0.25 while the needed threshold is high ~0.88, so the std term has to lift
-#     tau a long way); c upper 0.8 -> 1.0 preemptively (tau clips at 1.0, so 1.0 is the useful
-#     max) in case a confident deep model on MS needs a large flat offset.
-# One uniform grid across datasets keeps the LD/MS/HKCD fits comparable; LD optima are deep
-# interior (lambda ~0, c 0.1-0.62), so the wider grid reproduces the LD values exactly.
+# Offset grid c shared by the per-cube rules in calibrate_v2.py (step 0.02). tau clips at 1.0,
+# so 1.0 is the useful upper end. One uniform grid across datasets keeps the fits comparable.
 C_GRID = np.linspace(-0.2, 1.0, 61)
-LAM_GRID = np.linspace(0.0, 8.0, 81)
 
 
 def r(x, n=4):
@@ -133,7 +119,7 @@ def assemble(model, method, dataset, val, test, predict_fn, tau_of_scene, fitted
             precision, recall, f1 = precision_recall_f1(pred, rec["labels"])
             per_scene[rec["scene"]] = {
                 "split": split,
-                "tau": tau_of_scene(rec),               # scalar for global methods, per-cube list for two_moment
+                "tau": tau_of_scene(rec),               # scalar for global methods, per-cube list for per-cube rules
                 "precision": r(precision), "recall": r(recall), "f1": r(f1),
             }
             f1s.append(f1); ps.append(precision); rs.append(recall)
@@ -151,7 +137,7 @@ def assemble(model, method, dataset, val, test, predict_fn, tau_of_scene, fitted
 
 
 # ---------------------------------------------------------------------------
-# The six methods. Each returns the assembled JSON dict.
+# The five standard rules. Each returns the assembled JSON dict.
 # ---------------------------------------------------------------------------
 
 def run_fixed_05(model, dataset, val, test):
@@ -270,98 +256,6 @@ def cube_stats(rec):
     return {"count": count, "mean": mean, "std": std, "inv": inv, "K": K}
 
 
-def two_moment_pred(stats, scores, c, lam, fb_tau):
-    """Per-point change decision under tau_i = clip(c + mean_i + lam*std_i), with cubes
-    that have fewer than MIN_NC no-change points falling back to the global f1_optimal tau."""
-    tau_cube = np.clip(c + stats["mean"] + lam * stats["std"], 0.0, 1.0)   # two-moment tau per cube
-    small = stats["count"] < MIN_NC                                        # unstable std cubes
-    tau_cube = np.where(small, fb_tau, tau_cube)                           # documented fallback
-    return scores > tau_cube[stats["inv"]]                                 # broadcast tau to points
-
-
-def precompute_fast_search(rec, stats):
-    """Precompute, ONCE per val scene, the structures that let the (c, lambda) grid search score
-    a candidate in O(cubes) instead of O(points). For each cube we will need, given a per-cube
-    threshold, how many of its points exceed it, split by label. We get that from per-cube sorted
-    scores via searchsorted, vectorized across cubes with a key-offset trick: key = OFFSET*cube +
-    score with OFFSET > 1 keeps cubes from interleaving (scores are in [0, 1]), so one global
-    searchsorted answers every cube at once. The reported metrics still come from two_moment_pred
-    (below); this only accelerates picking (c, lambda)."""
-    scores = rec["scores"]
-    labels = rec["labels"]
-    inv = stats["inv"]                                   # point -> dense cube index 0..K-1
-    K = stats["K"]
-    OFFSET = 2.0                                          # > 1 so cube i occupies key band [2i, 2i+1]
-    is_pos = labels == 1
-    is_neg = ~is_pos
-    # Per-cube sorted keys for positives and negatives separately.
-    pos_key = np.sort(OFFSET * inv[is_pos] + scores[is_pos])   # globally sorted == per-cube sorted
-    neg_key = np.sort(OFFSET * inv[is_neg] + scores[is_neg])
-    n_pos = np.bincount(inv[is_pos], minlength=K).astype(np.int64)   # positives per cube
-    n_neg = np.bincount(inv[is_neg], minlength=K).astype(np.int64)   # negatives per cube
-    # Exclusive prefix sums = number of pos/neg points lying in cubes BEFORE cube i (= that cube's
-    # start offset in the globally sorted key array).
-    cum_pos = np.concatenate([[0], np.cumsum(n_pos)[:-1]])
-    cum_neg = np.concatenate([[0], np.cumsum(n_neg)[:-1]])
-    return {"pos_key": pos_key, "neg_key": neg_key, "n_pos": n_pos, "n_neg": n_neg,
-            "cum_pos": cum_pos, "cum_neg": cum_neg, "total_pos": int(n_pos.sum()),
-            "K": K, "OFFSET": OFFSET, "idx": np.arange(K),
-            "mean": stats["mean"], "std": stats["std"], "count": stats["count"]}
-
-
-def scene_f1_fast(pre, c, lam, fb_tau):
-    """Change-class F1 for one scene under tau_i = clip(c + mean_i + lam*std_i) (with the MIN_NC
-    fallback), computed from the precomputed structures. Replicates two_moment_pred + f1_from_pred
-    EXACTLY: strict 'score > tau' via searchsorted side='right', same fallback, same F1 formula."""
-    tau = np.clip(c + pre["mean"] + lam * pre["std"], 0.0, 1.0)   # per-cube two-moment threshold
-    tau = np.where(pre["count"] < MIN_NC, fb_tau, tau)            # documented small-cube fallback
-    query = pre["OFFSET"] * pre["idx"] + tau                      # one query key per cube
-    # searchsorted 'right' counts keys <= query (i.e. score <= tau, so NOT predicted change). For
-    # cube i this is (all points in earlier cubes) + (cube i points with score <= tau_i); subtract
-    # the earlier-cube offset to isolate cube i, then n_i minus that is the count predicted change.
-    pos_le = np.searchsorted(pre["pos_key"], query, side="right") - pre["cum_pos"]
-    neg_le = np.searchsorted(pre["neg_key"], query, side="right") - pre["cum_neg"]
-    tp = int((pre["n_pos"] - pos_le).sum())              # positives predicted change
-    fp = int((pre["n_neg"] - neg_le).sum())              # negatives predicted change
-    fn = pre["total_pos"] - tp                           # positives not predicted change
-    precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
-    recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
-    return 2 * precision * recall / (precision + recall) if (precision + recall) > 0 else 0.0
-
-
-def run_two_moment(model, dataset, val, test, fb_tau):
-    """Fit (c, lambda) once on val by grid search (mean per-scene F1), apply per-cube on test."""
-    stats_by_scene = {rec["scene"]: cube_stats(rec) for rec in (val + test)}
-
-    # Fast path: precompute val structures once, then score each (c, lambda) in O(cubes). This is
-    # an exact accelerator for the SELECTION only; every reported number still flows through
-    # two_moment_pred below, so a hypothetical search bug could at worst pick a different (c, lambda).
-    val_pre = [precompute_fast_search(rec, stats_by_scene[rec["scene"]]) for rec in val]
-    best_c, best_lam, best_f1 = 0.0, 0.0, -1.0
-    for c in C_GRID:
-        for lam in LAM_GRID:
-            mean_f1 = float(np.mean([scene_f1_fast(pre, c, lam, fb_tau) for pre in val_pre]))
-            if mean_f1 > best_f1:
-                best_f1, best_c, best_lam = mean_f1, float(c), float(lam)
-
-    predict_fn = lambda rec: two_moment_pred(stats_by_scene[rec["scene"]], rec["scores"], best_c, best_lam, fb_tau)
-    tau_of_scene = lambda rec: [r(v) for v in np.clip(
-        np.where(stats_by_scene[rec["scene"]]["count"] < MIN_NC, fb_tau,
-                 best_c + stats_by_scene[rec["scene"]]["mean"] + best_lam * stats_by_scene[rec["scene"]]["std"]),
-        0.0, 1.0)]
-    fitted = {"c": r(best_c), "lambda": r(best_lam), "min_nc": MIN_NC,
-              "fallback": "global_f1_optimal_tau", "fallback_tau": r(fb_tau),
-              "nochange_subset": "score<=0.5 (raw prediction, no labels)",
-              "val_fit_mean_f1": r(best_f1)}
-    result = assemble(model, "two_moment", dataset, val, test, predict_fn, tau_of_scene, fitted)
-    # Record per-scene cube counts and how many cubes hit the fallback (0 on LD; matters for IndoorCD).
-    for rec in (val + test):
-        stats = stats_by_scene[rec["scene"]]
-        result["per_scene"][rec["scene"]]["n_cubes"] = int(stats["K"])
-        result["per_scene"][rec["scene"]]["n_fallback"] = int(np.sum(stats["count"] < MIN_NC))
-    return result, best_c, best_lam
-
-
 def load_diag(dataset):
     """From results/<dataset>_discrimination.csv read the per-cube oracle ceiling (mean of
     test per-scene percube_oracle_pooled) and the pooled val best_global_f1 (the f1_optimal gate)."""
@@ -381,11 +275,11 @@ def load_diag(dataset):
 
 
 # Fixed method order for the table and the JSON files.
-METHODS = ["fixed_05", "f1_optimal", "temperature_scaling", "platt", "isotonic", "two_moment"]
+METHODS = ["fixed_05", "f1_optimal", "temperature_scaling", "platt", "isotonic"]
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run all six calibration methods on saved predictions.")
+    parser = argparse.ArgumentParser(description="Run the five standard threshold rules on saved predictions.")
     parser.add_argument("--config", required=True, help="dataset YAML in configs/")
     parser.add_argument("--models", nargs="*", default=None,
                         help="model names under predictions/<dataset>/ (default: all found)")
@@ -405,19 +299,17 @@ def main():
     ceiling, bestg_val = load_diag(dataset)
 
     table_rows = []
-    tm_rows = []
     for model in models:
         val, test = load_split(os.path.join(pred_root, model), split_of)
         print("\n== %s ==  (val %d scenes, test %d scenes)" % (model, len(val), len(test)))
 
-        # Run the six methods. f1_optimal's tau is reused as the two_moment fallback.
+        # Run the five standard rules.
         results = {}
         results["fixed_05"] = run_fixed_05(model, dataset, val, test)
         results["f1_optimal"], f1opt_tau = run_f1_optimal(model, dataset, val, test)
         results["temperature_scaling"] = run_temperature(model, dataset, val, test)
         results["platt"] = run_platt(model, dataset, val, test)
         results["isotonic"] = run_isotonic(model, dataset, val, test)
-        results["two_moment"], tm_c, tm_lam = run_two_moment(model, dataset, val, test, f1opt_tau)
 
         # Write the per-method JSON files (Section 8 sits beside this in predictions/).
         out_dir = os.path.join("calibration", dataset, model)
@@ -441,8 +333,6 @@ def main():
             })
             print("  %-20s %8.4f %8.4f   %8.4f %8.4f" % (
                 method, s["val_mean_f1"], s["test_mean_f1"], s["val_pooled"]["f1"], s["test_pooled"]["f1"]))
-        tm_rows.append({"dataset": dataset, "model": model, "c": r(tm_c), "lambda": r(tm_lam),
-                        "min_nc": MIN_NC, "fallback_tau": r(f1opt_tau)})
 
         # ---- Sanity gates (Section 14 / Task 7 contract) ----
         f5 = results["fixed_05"]["summary"]["val_mean_f1"]
@@ -463,9 +353,8 @@ def main():
         print("  temperature: T=%.3f  equiv score thr=%.3f (f1_optimal tau=%.3f)  test F1 %.4f vs f1_optimal %.4f"
               % (results["temperature_scaling"]["fitted_params"]["T"], t_eff, f1opt_tau,
                  t_test, results["f1_optimal"]["summary"]["test_mean_f1"]))
-        print("  two_moment: c=%.3f lambda=%.3f  test F1 %.4f" % (tm_c, tm_lam, results["two_moment"]["summary"]["test_mean_f1"]))
 
-    # Write the main table (model x method) and the two_moment params (critical for Task 10).
+    # Write the main table (model x method).
     os.makedirs("results", exist_ok=True)
     table_fields = ["dataset", "model", "method", "val_mean_p", "val_mean_r", "val_mean_f1",
                     "test_mean_p", "test_mean_r", "test_mean_f1", "val_pool_p", "val_pool_r",
@@ -488,29 +377,11 @@ def main():
             w.writerow(row)
         for row in table_rows:                           # then this dataset's new rows
             w.writerow(row)
-    with open(os.path.join("results", "two_moment_params_" + dataset + ".csv"), "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["dataset", "model", "c", "lambda", "min_nc", "fallback_tau"])
-        w.writeheader()
-        for row in tm_rows:
-            w.writerow(row)
 
     assert len(table_rows) == len(models) * len(METHODS), "main table is missing model x method rows"
     print("\nupserted %d %s rows into results/main_table.csv (%d models x %d methods; kept %d rows from other datasets)" % (
         len(table_rows), dataset, len(models), len(METHODS), len(kept_rows)))
-    print("wrote results/two_moment_params_%s.csv" % dataset)
     print("wrote calibration/%s/<model>/<method>.json (%d files)" % (dataset, len(models) * len(METHODS)))
-
-    # Headline: did two_moment beat f1_optimal, and how much of the per-cube headroom did it capture.
-    print("\n== HEADLINE (test mean per-scene change-F1) ==")
-    print("  %-20s %8s %8s %8s %8s %8s" % ("model", "f1opt", "two_mom", "gain", "ceiling", "head%"))
-    for row in tm_rows:
-        model = row["model"]
-        fo = next(t for t in table_rows if t["model"] == model and t["method"] == "f1_optimal")["test_mean_f1"]
-        tm = next(t for t in table_rows if t["model"] == model and t["method"] == "two_moment")["test_mean_f1"]
-        cap = ceiling.get(model, float("nan"))
-        headroom = cap - fo
-        captured = (tm - fo) / headroom * 100.0 if headroom > 1e-9 else float("nan")
-        print("  %-20s %8.4f %8.4f %+8.4f %8.4f %7.1f%%" % (model, fo, tm, tm - fo, cap, captured))
 
 
 if __name__ == "__main__":

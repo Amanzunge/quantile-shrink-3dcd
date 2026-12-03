@@ -1,41 +1,27 @@
 """
 calibrate_v2.py - Improved per-cube calibration methods (post-Task-12 method study).
 
-Task 12 established that a real per-cube ORACLE headroom exists over a tuned global
-threshold but the two-moment estimator realises almost none of it (H3). This script
-tests four candidate estimators that each target one diagnosed failure mechanism,
-on the SAME frozen predictions, with the SAME protocol as Task 7 calibrate.py
-(fit on val by mean per-scene change-F1, apply to test, report val+test).
+The per-cube threshold rules, run on the SAME frozen predictions with the SAME
+protocol as calibrate.py (fit on val by mean per-scene change-F1, apply to test,
+report val+test).
 
-  quantile           tau_i = clip[0,1]( c + q_alpha(nochange_i) ). The per-cube
-                     empirical quantile replaces the Gaussian mean+lambda*std
-                     surrogate (scores are bounded/skewed, so moments estimate the
-                     upper tail poorly). Conformal-style rank ceil(alpha*(n+1)).
-                     TWO scalars (c, alpha) -- same parameter budget as two_moment.
-                     NOTE the no-change subset is score<=0.5, so its scores are
-                     truncated at 0.5 and a pure quantile can never exceed 0.5;
-                     the global shift c compensates, exactly as it does for the
-                     truncated mean in two_moment. Hard MIN_NC fallback kept.
-  quantile_shrink    per-cube quantile shrunk toward the SCENE-pooled no-change
-                     quantile with weight w_i = n_i/(n_i+k) (empirical-Bayes style).
-                     THREE scalars (c, alpha, k). The hard MIN_NC fallback is
+  quantile           tau_i = clip[0,1]( c + q_alpha(nochange_i) ). Per-cube
+                     empirical quantile at the conformal-style rank ceil(alpha*(n+1)).
+                     TWO scalars (c, alpha). The no-change subset is score<=0.5, so
+                     its scores are truncated at 0.5 and a pure quantile can never
+                     exceed 0.5; the global shift c compensates. Hard MIN_NC fallback.
+  quantile_shrink    (PROPOSED) per-cube quantile shrunk toward the SCENE-pooled
+                     no-change quantile with weight w_i = n_i/(n_i+k) (empirical-Bayes
+                     style). THREE scalars (c, alpha, k). The hard MIN_NC fallback is
                      REPLACED by this soft fallback: as n_i -> 0 the threshold
-                     degrades gracefully to the scene-level quantile + c, which is
-                     the diagnosed IndoorCD failure (tiny no-change populations).
-  two_moment_shrink  the original two-moment statistics shrunk the same way:
-                     tau_i = clip( c + m_i' + lambda*s_i' ), m' and s' blended with
-                     the scene-pooled no-change mean/std. THREE scalars (c, lambda, k).
-                     No hard fallback. k=0 recovers plain two_moment (minus fallback).
-  two_moment_robust  tau_i = clip( c + median_i + lambda*MAD_i ). Median/MAD resist
-                     the contamination of the prediction-defined no-change subset by
-                     missed changes (false negatives sit in its upper tail). MAD is
-                     scaled by 1.4826 so lambda is comparable to the std version.
-                     TWO scalars (c, lambda). Hard MIN_NC fallback kept.
+                     degrades gracefully to the scene-level quantile + c.
 
-Outputs (the frozen Task 7 artefacts are NEVER touched):
+Outputs:
   calibration_v2/<dataset>/<model>/<method>.json    same schema as calibration/
   results/improved_methods_table.csv                same columns as main_table.csv, upserted
   results/improved_params_<dataset>.csv             fitted scalars per model x method
+  results/main_table.csv                            quantile_shrink rows upserted next to
+                                                    the five standard rules of calibrate.py
 
 Torch-free, local CPU:  python src/calibrate_v2.py --config configs/urb3dcd_v2_ld.yaml
 """
@@ -50,7 +36,7 @@ import yaml
 
 # Reuse the frozen Task 7 machinery so every convention (F1, objective, grids,
 # fallback discipline, JSON schema) is identical by construction.
-from calibrate import (TAU_GRID, MIN_NC, C_GRID, LAM_GRID, r, precision_recall_f1,
+from calibrate import (TAU_GRID, MIN_NC, C_GRID, r, precision_recall_f1,
                        assemble, sweep_global_tau, cube_stats, load_diag)
 
 # Candidate quantile levels for the conformal methods. 1.0 means the per-cube max.
@@ -61,15 +47,16 @@ ALPHA_GRID = np.array([0.50, 0.60, 0.70, 0.75, 0.80, 0.85, 0.90,
 # k=0 is pure per-cube, k=4096 halves the weight of even the largest cubes.
 K_GRID = np.array([0.0, 4.0, 16.0, 64.0, 256.0, 1024.0, 4096.0])
 
-# Standard consistency factor that makes MAD estimate the std under a Gaussian,
-# so the lambda grid means the same thing for two_moment and two_moment_robust.
+# Standard consistency factor that makes MAD estimate the std under a Gaussian.
+# Per-cube moments and median/MAD are not used by any threshold rule here; they are
+# label-free cube statistics that estimator_autopsy.py uses as regression features.
 MAD_CONSIST = 1.4826
 
-# Same key-offset trick as calibrate.precompute_fast_search: scores live in [0,1],
-# so key = 2*cube + value keeps every cube in its own disjoint key band.
+# Key-offset trick for the fast F1 search: scores live in [0,1], so
+# key = 2*cube + value keeps every cube in its own disjoint key band.
 OFFSET = 2.0
 
-METHODS_V2 = ["quantile", "quantile_shrink", "two_moment_shrink", "two_moment_robust"]
+METHODS_V2 = ["quantile", "quantile_shrink"]
 
 
 def load_split_scores(pred_dir, split_of):
@@ -126,15 +113,15 @@ def shrink_weight(n, k):
 
 def precompute_scene(rec):
     """Everything every method needs for one scene, computed ONCE:
-    fast-F1 label keys, per-cube no-change stats (count/mean/std/median/MAD and the
-    sorted no-change scores for quantiles), and the scene-pooled no-change stats
-    that the shrinkage methods blend toward."""
+    fast-F1 label keys, per-cube no-change counts and quantiles, the
+    scene-pooled no-change quantiles that the shrinkage rule blends toward, and
+    per-cube mean/std/median/MAD (features for estimator_autopsy.py)."""
     scores = rec["scores"]
     labels = rec["labels"]
     stats = cube_stats(rec)                              # count/mean/std/inv/K, nochange = score<=0.5
     inv, K = stats["inv"], stats["K"]
 
-    # --- fast-F1 structures (same layout as calibrate.precompute_fast_search) ---
+    # --- fast-F1 structures (per-cube sorted keys, split by label) ---
     is_pos = labels == 1
     pos_key = np.sort(OFFSET * inv[is_pos] + scores[is_pos])
     neg_key = np.sort(OFFSET * inv[~is_pos] + scores[~is_pos])
@@ -163,30 +150,27 @@ def precompute_scene(rec):
     ad_sorted = ad_sorted - OFFSET * np.repeat(np.arange(K), n_nc)   # strip the cube offsets back off
     mad = MAD_CONSIST * cube_quantile(ad_sorted, cum_nc, n_nc, 0.5)
 
-    # --- scene-pooled no-change stats (shrinkage targets). A scene where the model
+    # --- scene-pooled no-change quantiles (shrinkage targets). A scene where the model
     # calls EVERYTHING change (e.g. MS pointnet) has no no-change points at all;
-    # the pooled stats degenerate to 0 and tau degenerates to the constant c. ---
+    # the pooled quantiles degenerate to 0 and tau degenerates to the constant c. ---
     if len(nc_scores) > 0:
-        g_mean = float(nc_scores.mean())
-        g_std = float(nc_scores.std())
         pooled_sorted = np.sort(nc_scores)
         g_quant = np.array([pooled_quantile(pooled_sorted, a) for a in ALPHA_GRID])
         del pooled_sorted                                # only the extracted quantiles are kept
     else:
-        g_mean, g_std = 0.0, 0.0
         g_quant = np.zeros(len(ALPHA_GRID))
 
     return {"K": K, "inv": inv, "n_nc": n_nc,
             "mean": stats["mean"], "std": stats["std"], "med": med, "mad": mad,
-            "q_by_alpha": q_by_alpha, "g_mean": g_mean, "g_std": g_std, "g_quant": g_quant,
+            "q_by_alpha": q_by_alpha, "g_quant": g_quant,
             "pos_key": pos_key, "neg_key": neg_key, "n_pos": n_pos, "n_neg": n_neg,
             "cum_pos": cum_pos, "cum_neg": cum_neg, "total_pos": int(n_pos.sum())}
 
 
 def f1_batch(pre, tau_rows):
     """Change-class F1 for a BATCH of per-cube threshold vectors (one row = one
-    candidate), via two searchsorted calls. Same strict 'score > tau' counting as
-    calibrate.scene_f1_fast; this only accelerates SELECTION -- reported numbers
+    candidate), via two searchsorted calls. Strict 'score > tau' counting, as in
+    the per-point predictions; this only accelerates SELECTION -- reported numbers
     always come from the per-point predictions in assemble()."""
     B, K = tau_rows.shape
     query = OFFSET * np.arange(K)[None, :] + tau_rows    # key per (candidate, cube)
@@ -207,7 +191,7 @@ def f1_batch(pre, tau_rows):
 # ---------------------------------------------------------------------------
 
 def tau_quantile(pre, c, alpha_idx, fb_tau):
-    """Conformal quantile + global shift, hard MIN_NC fallback like two_moment."""
+    """Conformal quantile + global shift, hard MIN_NC fallback."""
     tau = np.clip(c + pre["q_by_alpha"][alpha_idx], 0.0, 1.0)
     return np.where(pre["n_nc"] < MIN_NC, fb_tau, tau)
 
@@ -217,20 +201,6 @@ def tau_quantile_shrink(pre, c, alpha_idx, k):
     w = shrink_weight(pre["n_nc"], k)
     blended = w * pre["q_by_alpha"][alpha_idx] + (1.0 - w) * pre["g_quant"][alpha_idx]
     return np.clip(c + blended, 0.0, 1.0)
-
-
-def tau_two_moment_shrink(pre, c, lam, k):
-    """Two-moment with mean/std blended toward the scene-pooled moments."""
-    w = shrink_weight(pre["n_nc"], k)
-    mean_sh = w * pre["mean"] + (1.0 - w) * pre["g_mean"]
-    std_sh = w * pre["std"] + (1.0 - w) * pre["g_std"]
-    return np.clip(c + mean_sh + lam * std_sh, 0.0, 1.0)
-
-
-def tau_two_moment_robust(pre, c, lam, fb_tau):
-    """Median/MAD version of two_moment, hard MIN_NC fallback kept."""
-    tau = np.clip(c + pre["med"] + lam * pre["mad"], 0.0, 1.0)
-    return np.where(pre["n_nc"] < MIN_NC, fb_tau, tau)
 
 
 # ---------------------------------------------------------------------------
@@ -273,45 +243,6 @@ def fit_quantile_shrink(val_pre):
     return best[1], best[2], best[3], best[0]
 
 
-def fit_two_moment_shrink(val_pre):
-    """Grid over (k, lambda, c); returns (c, lambda, k, val_f1)."""
-    best = (-1.0, 0.0, 0.0, 0.0)
-    for k in K_GRID:
-        # Blend the moments once per (scene, k); the lambda/c sweep reuses them.
-        blended = []
-        for pre in val_pre:
-            w = shrink_weight(pre["n_nc"], k)
-            blended.append((w * pre["mean"] + (1.0 - w) * pre["g_mean"],
-                            w * pre["std"] + (1.0 - w) * pre["g_std"]))
-        for lam in LAM_GRID:
-            f1_sum = np.zeros(len(C_GRID))
-            for pre, (m_sh, s_sh) in zip(val_pre, blended):
-                rows = np.clip(C_GRID[:, None] + (m_sh + lam * s_sh)[None, :], 0.0, 1.0)
-                f1_sum += f1_batch(pre, rows)
-            mean_f1 = f1_sum / len(val_pre)
-            ci = int(np.argmax(mean_f1))
-            if mean_f1[ci] > best[0]:
-                best = (float(mean_f1[ci]), float(C_GRID[ci]), float(lam), float(k))
-    return best[1], best[2], best[3], best[0]
-
-
-def fit_two_moment_robust(val_pre, fb_tau):
-    """Grid over (lambda, c) on median/MAD; returns (c, lambda, val_f1)."""
-    best = (-1.0, 0.0, 0.0)
-    for lam in LAM_GRID:
-        f1_sum = np.zeros(len(C_GRID))
-        for pre in val_pre:
-            base = pre["med"] + lam * pre["mad"]
-            rows = np.clip(C_GRID[:, None] + base[None, :], 0.0, 1.0)
-            rows = np.where(pre["n_nc"][None, :] < MIN_NC, fb_tau, rows)
-            f1_sum += f1_batch(pre, rows)
-        mean_f1 = f1_sum / len(val_pre)
-        ci = int(np.argmax(mean_f1))
-        if mean_f1[ci] > best[0]:
-            best = (float(mean_f1[ci]), float(C_GRID[ci]), float(lam))
-    return best[1], best[2], best[0]
-
-
 def run_method(method, model, dataset, val, test, pre_by_scene, fb_tau):
     """Fit one method on val, assemble the full JSON result via the Task 7 assemble().
     Returns (result_dict, fitted_params_row)."""
@@ -328,16 +259,6 @@ def run_method(method, model, dataset, val, test, pre_by_scene, fb_tau):
         tau_fn = lambda pre: tau_quantile_shrink(pre, c, ai, k)
         fitted = {"c": r(c), "alpha": float(ALPHA_GRID[ai]), "k": k,
                   "fallback": "soft (shrink to scene quantile)", "val_fit_mean_f1": r(vf1)}
-    elif method == "two_moment_shrink":
-        c, lam, k, vf1 = fit_two_moment_shrink(val_pre)
-        tau_fn = lambda pre: tau_two_moment_shrink(pre, c, lam, k)
-        fitted = {"c": r(c), "lambda": r(lam), "k": k,
-                  "fallback": "soft (shrink to scene moments)", "val_fit_mean_f1": r(vf1)}
-    elif method == "two_moment_robust":
-        c, lam, vf1 = fit_two_moment_robust(val_pre, fb_tau)
-        tau_fn = lambda pre: tau_two_moment_robust(pre, c, lam, fb_tau)
-        fitted = {"c": r(c), "lambda": r(lam), "mad_consistency": MAD_CONSIST,
-                  "min_nc": MIN_NC, "fallback_tau": r(fb_tau), "val_fit_mean_f1": r(vf1)}
     else:
         raise ValueError(method)
     fitted["nochange_subset"] = "score<=0.5 (raw prediction, no labels)"
@@ -351,7 +272,7 @@ def run_method(method, model, dataset, val, test, pre_by_scene, fb_tau):
     for rec in (val + test):
         pre = pre_by_scene[rec["scene"]]
         result["per_scene"][rec["scene"]]["n_cubes"] = int(pre["K"])
-        if method in ("quantile", "two_moment_robust"):
+        if method == "quantile":
             result["per_scene"][rec["scene"]]["n_fallback"] = int(np.sum(pre["n_nc"] < MIN_NC))
         else:
             k = fitted["k"]
@@ -385,7 +306,7 @@ def main():
     if os.path.exists(main_path):
         with open(main_path, newline="") as f:
             for row in csv.DictReader(f):
-                if row["dataset"] == dataset and row["method"] in ("f1_optimal", "two_moment"):
+                if row["dataset"] == dataset and row["method"] == "f1_optimal":
                     reference[(row["model"], row["method"])] = float(row["test_mean_f1"])
 
     table_rows = []
@@ -397,14 +318,14 @@ def main():
         # Same fallback tau as Task 7: the global f1_optimal threshold refit on val.
         fb_tau, _ = sweep_global_tau(val, lambda rec: rec["scores"])
 
-        # One precompute per scene, shared by all four methods.
+        # One precompute per scene, shared by both methods.
         pre_by_scene = {rec["scene"]: precompute_scene(rec) for rec in (val + test)}
 
         results = {}
         for method in METHODS_V2:
             results[method], fitted = run_method(method, model, dataset, val, test, pre_by_scene, fb_tau)
             param_rows.append({"dataset": dataset, "model": model, "method": method,
-                               "c": fitted.get("c", ""), "lambda": fitted.get("lambda", ""),
+                               "c": fitted.get("c", ""),
                                "alpha": fitted.get("alpha", ""), "k": fitted.get("k", ""),
                                "fallback_tau": fitted.get("fallback_tau", ""),
                                "val_fit_mean_f1": fitted["val_fit_mean_f1"]})
@@ -417,10 +338,9 @@ def main():
 
         # Per-model summary against the frozen references.
         ref_fo = reference.get((model, "f1_optimal"), float("nan"))
-        ref_tm = reference.get((model, "two_moment"), float("nan"))
         cap = ceiling.get(model, float("nan"))
-        print("  reference: f1_optimal %.4f  two_moment %.4f  oracle ceiling %.4f" % (ref_fo, ref_tm, cap))
-        print("  %-20s %8s %8s %9s %9s" % ("method", "valF1", "testF1", "vs_f1opt", "vs_twomom"))
+        print("  reference: f1_optimal %.4f  oracle ceiling %.4f" % (ref_fo, cap))
+        print("  %-20s %8s %8s %9s" % ("method", "valF1", "testF1", "vs_f1opt"))
         for method in METHODS_V2:
             s = results[method]["summary"]
             table_rows.append({
@@ -432,9 +352,8 @@ def main():
                 "test_pool_p": s["test_pooled"]["precision"], "test_pool_r": s["test_pooled"]["recall"],
                 "test_pool_f1": s["test_pooled"]["f1"],
             })
-            print("  %-20s %8.4f %8.4f %+9.4f %+9.4f" % (
-                method, s["val_mean_f1"], s["test_mean_f1"],
-                s["test_mean_f1"] - ref_fo, s["test_mean_f1"] - ref_tm))
+            print("  %-20s %8.4f %8.4f %+9.4f" % (
+                method, s["val_mean_f1"], s["test_mean_f1"], s["test_mean_f1"] - ref_fo))
 
     # UPSERT into the improved-methods table (same discipline as main_table.csv).
     os.makedirs("results", exist_ok=True)
@@ -453,11 +372,32 @@ def main():
             w.writerow(row)
 
     with open(os.path.join("results", "improved_params_" + dataset + ".csv"), "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["dataset", "model", "method", "c", "lambda",
+        w = csv.DictWriter(f, fieldnames=["dataset", "model", "method", "c",
                                           "alpha", "k", "fallback_tau", "val_fit_mean_f1"])
         w.writeheader()
         for row in param_rows:
             w.writerow(row)
+
+    # Put the proposed rule's rows into main_table.csv next to the five standard rules,
+    # replacing this dataset's previous quantile_shrink rows (each after its model's rows).
+    if os.path.exists(main_path):
+        with open(main_path, newline="") as f:
+            main_rows = [row for row in csv.DictReader(f)
+                         if not (row["dataset"] == dataset and row["method"] == "quantile_shrink")]
+        qs_rows = {row["model"]: row for row in table_rows if row["method"] == "quantile_shrink"}
+        merged = []
+        for i, row in enumerate(main_rows):
+            merged.append(row)
+            last_of_model = (i + 1 == len(main_rows) or main_rows[i + 1]["dataset"] != row["dataset"]
+                             or main_rows[i + 1]["model"] != row["model"])
+            if row["dataset"] == dataset and last_of_model and row["model"] in qs_rows:
+                merged.append(qs_rows.pop(row["model"]))
+        with open(main_path, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=table_fields, extrasaction="ignore")
+            w.writeheader()
+            for row in merged:
+                w.writerow(row)
+        print("upserted quantile_shrink rows into results/main_table.csv")
 
     assert len(table_rows) == len(models) * len(METHODS_V2), "missing model x method rows"
     print("\nupserted %d %s rows into results/improved_methods_table.csv (kept %d other rows)"

@@ -107,9 +107,7 @@ python src/calibrate_otsu.py --config configs/urb3dcd_v2_ld.yaml
 Repeat for `urb3dcd_v2_ms.yaml`, `hkcd.yaml` and `indoorcd.yaml`. This rewrites
 `results/main_table.csv` (the five standard rules plus quantile-shrink, 22 combinations
 each), `results/improved_methods_table.csv` and `results/otsu_baseline_table.csv`, and
-refreshes every JSON under `calibration/` and `calibration_v2/`. `calibrate.py` also
-writes the retired two-moment ablation (`two_moment.json`, `two_moment_params_*.csv`),
-which `estimator_autopsy.py` reads and the paper tables ignore.
+refreshes every JSON under `calibration/` and `calibration_v2/`.
 
 Then build the derived tables and figures:
 

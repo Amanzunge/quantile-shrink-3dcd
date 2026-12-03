@@ -129,7 +129,7 @@ def grid_subsample_torch(xyz, dl0, generator):
 
     A random per-draw voxel-origin offset (drawn from `generator`, so it is reproducible when
     seeded for predict and random per epoch for train) shifts which point represents each voxel,
-    preserving the per-epoch input variation the two-moment method relies on. The returned indices
+    preserving the per-epoch input variation the per-cube statistics rely on. The returned indices
     address the ORIGINAL cube, so the caller still keeps the full-resolution cube for NN-propagation.
     """
     num_points = xyz.shape[0]

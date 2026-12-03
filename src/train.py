@@ -6,7 +6,7 @@ every model (Section 7 parity, architecture is the only variable):
 
     60 epochs, Adam lr 1e-3, CosineAnnealingLR(T_max=60), batch 4 (drop to 2 if OOM
     and log it), weighted CE with per-dataset class weights, seed 42, frozen splits,
-    train + val FPS random per draw (essential augmentation for the two-moment method).
+    train + val FPS random per draw (essential augmentation for the per-cube statistics).
 
 What it does:
   1. Compute inverse-frequency class weights from the TRAIN cubes, read straight

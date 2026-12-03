@@ -1,7 +1,7 @@
 # IndoorCD. SCOPE-LIMIT evidence ONLY (CLAUDE.md Section 1). Indoor, room-scale.
 # This dataset exists to show the scale floor where the per-cube no-change
-# population collapses and the two-moment method is EXPECTED to fail. It is NOT a
-# primary benchmark; do not tune anything to make two_moment look good here.
+# population collapses and per-cube calibration is EXPECTED to stop paying. It is NOT a
+# primary benchmark; do not tune anything to make the per-cube rule look good here.
 #
 # On disk IndoorCD is unlike the outdoor sets (.pcd binary_compressed clouds +
 # JSON 3D-box labels + multi-scan scenes), so src/convert_indoorcd.py first

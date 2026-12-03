@@ -30,7 +30,7 @@ LABEL_DIR = os.path.join(RAW, "Label")
 OUT_FILE = "data/splits/indoorcd/splits.json"
 
 # Split fractions over source scenes. 70/10/20 gives a healthy val (for fitting
-# the two-moment (c, lambda)) and a large test (many scenes for the per-scene
+# the per-cube rule's scalars) and a large test (many scenes for the per-scene
 # scope-limit statistics), unlike HKCD's single val scene.
 TRAIN_FRAC = 0.70
 VAL_FRAC = 0.10

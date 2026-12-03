@@ -9,8 +9,7 @@ no-change subset, the same C/ALPHA/K grids as calibration_v2). It NEVER writes
 predictions/ or results/main_table.csv -- ablation results live only in
 results/ablation_*.csv.
 
-Since the 2026-07-14 paper-layer decision the per-cube method reported here is the
-HEADLINE quantile_shrink (calibrate_v2), not the removed two_moment ablation.
+The per-cube method reported here is the proposed quantile_shrink rule (calibrate_v2).
 
 The MAIN point of each sweep (cube 50 m / indoor 1.5 m; FPS 1024 LD / 4096 MS) is
 NOT re-run: it is read straight from the main predictions/<dataset>/<model>/ so the

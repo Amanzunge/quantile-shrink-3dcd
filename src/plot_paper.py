@@ -22,7 +22,7 @@ from scipy.stats import rankdata
 from calibrate import TAU_GRID
 from diagnose_predictions import f1_from_pred
 from calibrate_v2 import ALPHA_GRID, load_split_scores, precompute_scene, tau_quantile_shrink
-from transfer import split_of_dataset
+from transfer_v2 import split_of_dataset
 
 # Validated reference palette, fixed assignment; ours = blue, fixed_05 = neutral gray.
 METHODS = ["fixed_05", "platt", "isotonic", "temperature_scaling", "f1_optimal", "quantile_shrink"]

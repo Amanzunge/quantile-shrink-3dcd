@@ -1,7 +1,7 @@
 """
 Discrimination sanity check for saved predictions (any model, any dataset). This is
 the gate to run BEFORE calibration (Task 7): if the scores do not rank change above
-no-change, no threshold method can help, and the two_moment study would be meaningless.
+no-change, no threshold method can help, and the per-cube study would be meaningless.
 It is also the check that exposed the Task 5 NN-propagation bug (saved AUC 0.57 while
 the model's own AUC was 0.91).
 
@@ -10,7 +10,7 @@ For every predictions/<dataset>/<model>/<scene>.npz it reports:
   - F1@0.5       F1 of the change class at the fixed 0.5 threshold.
   - bestG        F1 at the best SINGLE GLOBAL threshold (oracle for one dataset-wide tau).
   - oracle       per-cube ORACLE F1: each cube gets its own best threshold. This is an
-                 UPPER BOUND for any per-cube calibration, including two_moment. Reported
+                 UPPER BOUND for any per-cube calibration, including quantile_shrink. Reported
                  two ways: pooled over all points, and the mean of per-cube best F1.
 
 Torch-free (numpy only), so it runs in the CPU project env. Prints a table per model and

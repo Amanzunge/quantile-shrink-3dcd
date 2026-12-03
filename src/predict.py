@@ -205,7 +205,7 @@ def auc_change(scores, labels):
     ROC-AUC of the change class via Mann-Whitney U (average ranks for ties), numpy
     only. AUC is the threshold-free discrimination signal: F1@0.5 can look bad purely
     from miscalibration, but a low AUC means the model cannot rank change above
-    no-change, which would cap EVERY calibration method (including two_moment). Logging
+    no-change, which would cap EVERY calibration method (including quantile_shrink). Logging
     it makes that failure mode obvious at a glance. Returns nan if a scene is one-class.
     """
     n_pos = int(np.sum(labels == 1))

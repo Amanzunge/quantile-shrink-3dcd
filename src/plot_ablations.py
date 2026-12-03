@@ -1,8 +1,7 @@
 """
 Task 12 synthesis figures, in the paper visual style of src/plot_paper.py (same
-palette, despined axes, light grid, dpi 200). Since the 2026-07-14 paper-layer
-decision the per-cube method shown is the HEADLINE quantile_shrink, read from the
-quantile_shrink_* columns of the ablation CSVs (two_moment is gone from the paper).
+palette, despined axes, light grid, dpi 200). The per-cube method shown is the
+proposed quantile_shrink rule, read from the quantile_shrink_* columns of the ablation CSVs.
 
   fig_cube_geometry_boundary.png   model-free: zero-change cube % and median cubes/scene
                                    vs cube extent, all four datasets on one log-extent axis.
