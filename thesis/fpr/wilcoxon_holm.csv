@@ -1,0 +1,15 @@
+grupa,pravilo,p,p_holm,znacajno_holm
+H2a,fixed_05,0.00096,0.0048,True
+H2a,f1_optimal,0.50693,1.0,False
+H2a,temperature_scaling,0.35119,1.0,False
+H2a,platt,1.0,1.0,False
+H2a,isotonic,1.0,1.0,False
+H2b,fixed_05,0.0001,0.0003,True
+H2b,f1_optimal,0.00847,0.00847,True
+H2b,temperature_scaling,0.00035,0.00069,True
+H2b,platt,0.0,1e-05,True
+H2b,isotonic,2e-05,7e-05,True
+H3 FPR,quantile,0.24776,0.24776,False
+H3 FPR,otsu_cube,0.00084,0.00167,True
+H3 F1,quantile,1e-05,2e-05,True
+H3 F1,otsu_cube,1e-05,2e-05,True

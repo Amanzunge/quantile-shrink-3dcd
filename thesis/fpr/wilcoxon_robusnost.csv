@@ -1,0 +1,141 @@
+izostavljen,vrednost,n,grupa,pravilo,p_holm,znacajno,isto_kao_pun
+model,icp_euclidean,19,H2a,fixed_05,0.02363,True,True
+model,icp_euclidean,19,H2a,f1_optimal,1.0,False,True
+model,icp_euclidean,19,H2a,temperature_scaling,1.0,False,True
+model,icp_euclidean,19,H2a,platt,1.0,False,True
+model,icp_euclidean,19,H2a,isotonic,1.0,False,True
+model,icp_euclidean,19,H2b,fixed_05,0.00108,True,True
+model,icp_euclidean,19,H2b,f1_optimal,0.00702,True,True
+model,icp_euclidean,19,H2b,temperature_scaling,0.00108,True,True
+model,icp_euclidean,19,H2b,platt,0.0001,True,True
+model,icp_euclidean,19,H2b,isotonic,0.00019,True,True
+model,icp_euclidean,19,H3 FPR,quantile,0.21079,False,True
+model,icp_euclidean,19,H3 FPR,otsu_cube,0.00533,True,True
+model,icp_euclidean,19,H3 F1,quantile,8e-05,True,True
+model,icp_euclidean,19,H3 F1,otsu_cube,8e-05,True,True
+model,randla,19,H2a,fixed_05,0.01545,True,True
+model,randla,19,H2a,f1_optimal,1.0,False,True
+model,randla,19,H2a,temperature_scaling,1.0,False,True
+model,randla,19,H2a,platt,1.0,False,True
+model,randla,19,H2a,isotonic,1.0,False,True
+model,randla,19,H2b,fixed_05,0.00094,True,True
+model,randla,19,H2b,f1_optimal,0.022,True,True
+model,randla,19,H2b,temperature_scaling,0.0024,True,True
+model,randla,19,H2b,platt,3e-05,True,True
+model,randla,19,H2b,isotonic,0.00014,True,True
+model,randla,19,H3 FPR,quantile,0.23154,False,True
+model,randla,19,H3 FPR,otsu_cube,0.00714,True,True
+model,randla,19,H3 F1,quantile,0.0001,True,True
+model,randla,19,H3 F1,otsu_cube,0.0001,True,True
+model,siamese_kpconv,18,H2a,fixed_05,0.00322,True,True
+model,siamese_kpconv,18,H2a,f1_optimal,0.41922,False,True
+model,siamese_kpconv,18,H2a,temperature_scaling,0.41922,False,True
+model,siamese_kpconv,18,H2a,platt,1.0,False,True
+model,siamese_kpconv,18,H2a,isotonic,1.0,False,True
+model,siamese_kpconv,18,H2b,fixed_05,2e-05,True,True
+model,siamese_kpconv,18,H2b,f1_optimal,0.00611,True,True
+model,siamese_kpconv,18,H2b,temperature_scaling,0.00233,True,True
+model,siamese_kpconv,18,H2b,platt,0.00015,True,True
+model,siamese_kpconv,18,H2b,isotonic,0.0008,True,True
+model,siamese_kpconv,18,H3 FPR,quantile,0.29146,False,True
+model,siamese_kpconv,18,H3 FPR,otsu_cube,0.00105,True,True
+model,siamese_kpconv,18,H3 F1,quantile,6e-05,True,True
+model,siamese_kpconv,18,H3 F1,otsu_cube,1e-05,True,True
+model,siamese_pointnet,18,H2a,fixed_05,0.00702,True,True
+model,siamese_pointnet,18,H2a,f1_optimal,1.0,False,True
+model,siamese_pointnet,18,H2a,temperature_scaling,1.0,False,True
+model,siamese_pointnet,18,H2a,platt,1.0,False,True
+model,siamese_pointnet,18,H2a,isotonic,1.0,False,True
+model,siamese_pointnet,18,H2b,fixed_05,0.00086,True,True
+model,siamese_pointnet,18,H2b,f1_optimal,0.00691,True,True
+model,siamese_pointnet,18,H2b,temperature_scaling,0.00038,True,True
+model,siamese_pointnet,18,H2b,platt,0.00019,True,True
+model,siamese_pointnet,18,H2b,isotonic,0.00038,True,True
+model,siamese_pointnet,18,H3 FPR,quantile,0.17326,False,True
+model,siamese_pointnet,18,H3 FPR,otsu_cube,0.00233,True,True
+model,siamese_pointnet,18,H3 F1,quantile,0.00014,True,True
+model,siamese_pointnet,18,H3 F1,otsu_cube,0.00014,True,True
+model,siamese_pointnet2,18,H2a,fixed_05,0.01001,True,True
+model,siamese_pointnet2,18,H2a,f1_optimal,1.0,False,True
+model,siamese_pointnet2,18,H2a,temperature_scaling,1.0,False,True
+model,siamese_pointnet2,18,H2a,platt,1.0,False,True
+model,siamese_pointnet2,18,H2a,isotonic,1.0,False,True
+model,siamese_pointnet2,18,H2b,fixed_05,0.0005,True,True
+model,siamese_pointnet2,18,H2b,f1_optimal,0.02617,True,True
+model,siamese_pointnet2,18,H2b,temperature_scaling,0.0056,True,True
+model,siamese_pointnet2,18,H2b,platt,0.00019,True,True
+model,siamese_pointnet2,18,H2b,isotonic,0.0008,True,True
+model,siamese_pointnet2,18,H3 FPR,quantile,0.25337,False,True
+model,siamese_pointnet2,18,H3 FPR,otsu_cube,0.00658,True,True
+model,siamese_pointnet2,18,H3 F1,quantile,0.00014,True,True
+model,siamese_pointnet2,18,H3 F1,otsu_cube,0.00014,True,True
+model,siamgcn,18,H2a,fixed_05,0.02241,True,True
+model,siamgcn,18,H2a,f1_optimal,1.0,False,True
+model,siamgcn,18,H2a,temperature_scaling,1.0,False,True
+model,siamgcn,18,H2a,platt,1.0,False,True
+model,siamgcn,18,H2a,isotonic,1.0,False,True
+model,siamgcn,18,H2b,fixed_05,0.00151,True,True
+model,siamgcn,18,H2b,f1_optimal,0.0426,True,True
+model,siamgcn,18,H2b,temperature_scaling,0.00658,True,True
+model,siamgcn,18,H2b,platt,4e-05,True,True
+model,siamgcn,18,H2b,isotonic,0.00021,True,True
+model,siamgcn,18,H3 FPR,quantile,0.56234,False,True
+model,siamgcn,18,H3 FPR,otsu_cube,0.00896,True,True
+model,siamgcn,18,H3 F1,quantile,0.00013,True,True
+model,siamgcn,18,H3 F1,otsu_cube,0.00013,True,True
+skup,hkcd,16,H2a,fixed_05,0.0042,True,True
+skup,hkcd,16,H2a,f1_optimal,1.0,False,True
+skup,hkcd,16,H2a,temperature_scaling,1.0,False,True
+skup,hkcd,16,H2a,platt,1.0,False,True
+skup,hkcd,16,H2a,isotonic,1.0,False,True
+skup,hkcd,16,H2b,fixed_05,0.00066,True,True
+skup,hkcd,16,H2b,f1_optimal,0.00258,True,True
+skup,hkcd,16,H2b,temperature_scaling,0.00214,True,True
+skup,hkcd,16,H2b,platt,8e-05,True,True
+skup,hkcd,16,H2b,isotonic,0.00012,True,True
+skup,hkcd,16,H3 FPR,quantile,0.143,False,True
+skup,hkcd,16,H3 FPR,otsu_cube,0.00418,True,True
+skup,hkcd,16,H3 F1,quantile,0.00017,True,True
+skup,hkcd,16,H3 F1,otsu_cube,3e-05,True,True
+skup,indoorcd,17,H2a,fixed_05,0.06668,False,False
+skup,indoorcd,17,H2a,f1_optimal,1.0,False,True
+skup,indoorcd,17,H2a,temperature_scaling,1.0,False,True
+skup,indoorcd,17,H2a,platt,1.0,False,True
+skup,indoorcd,17,H2a,isotonic,1.0,False,True
+skup,indoorcd,17,H2b,fixed_05,0.00168,True,True
+skup,indoorcd,17,H2b,f1_optimal,0.0108,True,True
+skup,indoorcd,17,H2b,temperature_scaling,0.00168,True,True
+skup,indoorcd,17,H2b,platt,0.00038,True,True
+skup,indoorcd,17,H2b,isotonic,0.00168,True,True
+skup,indoorcd,17,H3 FPR,quantile,0.23845,False,True
+skup,indoorcd,17,H3 FPR,otsu_cube,0.02667,True,True
+skup,indoorcd,17,H3 F1,quantile,0.00023,True,True
+skup,indoorcd,17,H3 F1,otsu_cube,0.00025,True,True
+skup,urb3dcd_v2_ld,17,H2a,fixed_05,0.00961,True,True
+skup,urb3dcd_v2_ld,17,H2a,f1_optimal,0.93808,False,True
+skup,urb3dcd_v2_ld,17,H2a,temperature_scaling,0.93808,False,True
+skup,urb3dcd_v2_ld,17,H2a,platt,1.0,False,True
+skup,urb3dcd_v2_ld,17,H2a,isotonic,1.0,False,True
+skup,urb3dcd_v2_ld,17,H2b,fixed_05,0.00177,True,True
+skup,urb3dcd_v2_ld,17,H2b,f1_optimal,0.04196,True,True
+skup,urb3dcd_v2_ld,17,H2b,temperature_scaling,0.0079,True,True
+skup,urb3dcd_v2_ld,17,H2b,platt,0.00019,True,True
+skup,urb3dcd_v2_ld,17,H2b,isotonic,0.00131,True,True
+skup,urb3dcd_v2_ld,17,H3 FPR,quantile,0.80686,False,True
+skup,urb3dcd_v2_ld,17,H3 FPR,otsu_cube,0.00464,True,True
+skup,urb3dcd_v2_ld,17,H3 F1,quantile,0.00013,True,True
+skup,urb3dcd_v2_ld,17,H3 F1,otsu_cube,0.00013,True,True
+skup,urb3dcd_v2_ms,16,H2a,fixed_05,0.03876,True,True
+skup,urb3dcd_v2_ms,16,H2a,f1_optimal,1.0,False,True
+skup,urb3dcd_v2_ms,16,H2a,temperature_scaling,1.0,False,True
+skup,urb3dcd_v2_ms,16,H2a,platt,1.0,False,True
+skup,urb3dcd_v2_ms,16,H2a,isotonic,1.0,False,True
+skup,urb3dcd_v2_ms,16,H2b,fixed_05,0.00287,True,True
+skup,urb3dcd_v2_ms,16,H2b,f1_optimal,0.06674,False,False
+skup,urb3dcd_v2_ms,16,H2b,temperature_scaling,0.0155,True,True
+skup,urb3dcd_v2_ms,16,H2b,platt,0.00076,True,True
+skup,urb3dcd_v2_ms,16,H2b,isotonic,0.00153,True,True
+skup,urb3dcd_v2_ms,16,H3 FPR,quantile,0.11067,False,True
+skup,urb3dcd_v2_ms,16,H3 FPR,otsu_cube,0.00763,True,True
+skup,urb3dcd_v2_ms,16,H3 F1,quantile,0.00031,True,True
+skup,urb3dcd_v2_ms,16,H3 F1,otsu_cube,0.00031,True,True

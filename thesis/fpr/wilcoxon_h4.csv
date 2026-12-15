@@ -1,0 +1,11 @@
+po,grupa,kombinacija,fpr_niza,f1_nije_niza,h2a_vecina,h2b_vecina
+model,icp_euclidean,3,1,2,False,True
+model,randla,3,1,3,False,True
+model,siamese_kpconv,4,0,3,False,True
+model,siamese_pointnet,4,1,3,False,True
+model,siamese_pointnet2,4,2,4,False,True
+model,siamgcn,4,4,4,True,True
+skup,hkcd,6,3,4,False,True
+skup,indoorcd,5,3,4,True,True
+skup,urb3dcd_v2_ld,5,1,5,False,True
+skup,urb3dcd_v2_ms,6,2,6,False,True

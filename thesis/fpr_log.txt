@@ -1,0 +1,55 @@
+
+== urb3dcd_v2_ld ==
+  icp_euclidean        provereno (najvece odstupanje F1 po sceni 0.00005)
+    FPR test: f1_optimal 0.09867  quantile_shrink 0.09896  (delta +0.00029, p 0.0002)
+  siamese_kpconv       provereno (najvece odstupanje F1 po sceni 0.00005)
+    FPR test: f1_optimal 0.04802  quantile_shrink 0.05676  (delta +0.00874, p 0.0002)
+  siamese_pointnet     provereno (najvece odstupanje F1 po sceni 0.00005)
+    FPR test: f1_optimal 0.08003  quantile_shrink 0.08216  (delta +0.00213, p 0.2148)
+  siamese_pointnet2    provereno (najvece odstupanje F1 po sceni 0.00005)
+    FPR test: f1_optimal 0.04257  quantile_shrink 0.04377  (delta +0.00120, p 0.0002)
+  siamgcn              provereno (najvece odstupanje F1 po sceni 0.00005)
+    FPR test: f1_optimal 0.03487  quantile_shrink 0.03481  (delta -0.00006, p 0.0002)
+
+== urb3dcd_v2_ms ==
+  icp_euclidean        provereno (najvece odstupanje F1 po sceni 0.00005)
+    FPR test: f1_optimal 0.07935  quantile_shrink 0.08196  (delta +0.00260, p 0.0002)
+  randla               provereno (najvece odstupanje F1 po sceni 0.00005)
+    FPR test: f1_optimal 0.03158  quantile_shrink 0.03375  (delta +0.00217, p 0.0002)
+  siamese_kpconv       provereno (najvece odstupanje F1 po sceni 0.00005)
+    FPR test: f1_optimal 0.05466  quantile_shrink 0.07788  (delta +0.02322, p 0.0002)
+  siamese_pointnet     provereno (najvece odstupanje F1 po sceni 0.00005)
+    FPR test: f1_optimal 0.80549  quantile_shrink 0.80549  (delta +0.00000, p 1.0000)
+  siamese_pointnet2    provereno (najvece odstupanje F1 po sceni 0.00005)
+    FPR test: f1_optimal 0.06295  quantile_shrink 0.06185  (delta -0.00110, p 0.0002)
+  siamgcn              provereno (najvece odstupanje F1 po sceni 0.00005)
+    FPR test: f1_optimal 0.25121  quantile_shrink 0.19688  (delta -0.05433, p 0.0002)
+
+== hkcd ==
+  icp_euclidean        provereno (najvece odstupanje F1 po sceni 0.00005)
+    FPR test: f1_optimal 0.03828  quantile_shrink 0.03480  (delta -0.00348, p 0.0002)
+  randla               provereno (najvece odstupanje F1 po sceni 0.00005)
+    FPR test: f1_optimal 0.05823  quantile_shrink 0.05840  (delta +0.00018, p 0.0002)
+  siamese_kpconv       provereno (najvece odstupanje F1 po sceni 0.00005)
+    FPR test: f1_optimal 0.73689  quantile_shrink 0.99425  (delta +0.25736, p 0.0002)
+  siamese_pointnet     provereno (najvece odstupanje F1 po sceni 0.00004)
+    FPR test: f1_optimal 0.13964  quantile_shrink 0.13541  (delta -0.00423, p 0.0120)
+  siamese_pointnet2    provereno (najvece odstupanje F1 po sceni 0.00005)
+    FPR test: f1_optimal 0.04588  quantile_shrink 0.04613  (delta +0.00025, p 0.0002)
+  siamgcn              provereno (najvece odstupanje F1 po sceni 0.00005)
+    FPR test: f1_optimal 0.09594  quantile_shrink 0.06683  (delta -0.02911, p 0.0002)
+
+== indoorcd ==
+  randla               provereno (najvece odstupanje F1 po sceni 0.00176)
+    FPR test: f1_optimal 0.02035  quantile_shrink 0.01687  (delta -0.00347, p 0.0002)
+  siamese_kpconv       provereno (najvece odstupanje F1 po sceni 0.00005)
+    FPR test: f1_optimal 0.20127  quantile_shrink 0.20145  (delta +0.00019, p 0.0002)
+  siamese_pointnet     provereno (najvece odstupanje F1 po sceni 0.00063)
+    FPR test: f1_optimal 0.03980  quantile_shrink 0.04099  (delta +0.00118, p 0.3600)
+  siamese_pointnet2    provereno (najvece odstupanje F1 po sceni 0.00151)
+    FPR test: f1_optimal 0.01146  quantile_shrink 0.00884  (delta -0.00262, p 0.0002)
+  siamgcn              provereno (najvece odstupanje F1 po sceni 0.00025)
+    FPR test: f1_optimal 0.02111  quantile_shrink 0.01870  (delta -0.00241, p 0.0018)
+
+Zapisano u D:\Faks\Doktorske studije\Disertacija\Disertacija\analize\fpr: 154 pravila, 17226 kvadara, 22 kombinacija
+H2a preko 22 kombinacija: srednja razlika FPR +0.00903, Wilcoxon p 0.9861, manji FPR u 9, veci u 12

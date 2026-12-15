@@ -66,6 +66,7 @@ The full artefact set is 70 GB, which does not belong on GitHub. The split is:
 | Per-scene calibration outputs (176 JSON) | this repo, `calibration/`, `calibration_v2/` | ~5 MB |
 | All result tables and paper figures | this repo, `results/`, `results/paper_figures/` | ~5 MB |
 | Training and inference logs (47 runs) | this repo, next to each model | ~350 KB |
+| Doctoral thesis analyses (false positive rate per rule, hypothesis tests) | this repo, `thesis/`, see [thesis/README.md](thesis/README.md) | ~2 MB |
 | **Frozen per-scene predictions** (1,263 `.npz`) | Zenodo `[DOI to be added]` | 13 GB |
 | **Ablation predictions** (2,666 `.npz`) | Zenodo `[DOI to be added]` | 45 GB |
 | **Model checkpoints** (95 `.pt`) | Zenodo `[DOI to be added]` | included above |

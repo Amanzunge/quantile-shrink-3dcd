@@ -1,0 +1,18 @@
+H3 - sazetak (h3_analiza.py, 9. 12. 2026; test skup, 22 kombinacije; F1 jednako ako |razlika| < 0,002)
+
+1. deo: predlozena metoda (quantile_shrink) naspram lokalnih pravila, srednja FPR i F1 po sceni
+  naspram Otsu po kvadru:          FPR niza 17, visa 5 | F1 bolja 19, jednaka 2, losija 1 | oba uslova 17 od 22
+  naspram varijante bez skupljanja: FPR niza 8, visa 7, ista 7 | F1 bolja 2, jednaka 20, losija 0 | oba uslova 8 od 22
+     (razlike FPR prema varijanti uglavnom < 0,001; vece samo HKCD SiamGCN 0,0668 prema 0,0825 i LD SiamGCN 0,0348 prema 0,0361)
+
+2. deo: razlika FPR po grupama kvadara prema velicini referentnog uzorka n_nc (tacke sa izlaznom procenom <= 0,5)
+   grupa se uzima ako ima >= 5 kvadara i >= 100 nepromenjenih tacaka; jedna kombinacija ima manje od dve grupe
+  naspram Otsu po kvadru (21 kombinacija): najveca razlika u najmanjoj grupi 9, u vecoj grupi 12;
+     u najmanjoj grupi metoda ima nizu FPR u 13, visu u 8
+  naspram varijante bez skupljanja (21): bez razlike (< 0,001 u svim grupama) 13; najveca u najmanjoj grupi 3, u vecoj 5
+  kvadri po grupama (svih 22): <10: 1494, 10-99: 70, 100-999: 2671, 1000-9999: 6248, >=10000: 6743 (ukupno 17226)
+  grupa <10 obuhvata uglavnom kvadre u kojima model gotovo sve tacke oznacava kao promenu (objedinjena FPR 0,86 za metodu, 0,76 Otsu)
+
+Ishod: prvi deo potvrdjen prema Otsu-ovom pragu po kvadru; prema varijanti bez skupljanja F1 nije niza ni u jednoj
+kombinaciji, ali je razlika FPR zanemarljiva u vecini kombinacija. Drugi deo (razlika najveca u kvadrima sa malo tacaka)
+nije potvrdjen. H3 delimicno potvrdjena.

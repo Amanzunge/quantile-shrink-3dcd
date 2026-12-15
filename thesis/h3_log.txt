@@ -1,0 +1,32 @@
+
+== urb3dcd_v2_ld ==
+  icp_euclidean        provereno (najvece odstupanje F1 po sceni 0.00005)
+  siamese_kpconv       provereno (najvece odstupanje F1 po sceni 0.00005)
+  siamese_pointnet     provereno (najvece odstupanje F1 po sceni 0.00005)
+  siamese_pointnet2    provereno (najvece odstupanje F1 po sceni 0.00005)
+  siamgcn              provereno (najvece odstupanje F1 po sceni 0.00005)
+
+== urb3dcd_v2_ms ==
+  icp_euclidean        provereno (najvece odstupanje F1 po sceni 0.00004)
+  randla               provereno (najvece odstupanje F1 po sceni 0.00004)
+  siamese_kpconv       provereno (najvece odstupanje F1 po sceni 0.00004)
+  siamese_pointnet     provereno (najvece odstupanje F1 po sceni 0.00005)
+  siamese_pointnet2    provereno (najvece odstupanje F1 po sceni 0.00005)
+  siamgcn              provereno (najvece odstupanje F1 po sceni 0.00004)
+
+== hkcd ==
+  icp_euclidean        provereno (najvece odstupanje F1 po sceni 0.00004)
+  randla               provereno (najvece odstupanje F1 po sceni 0.00004)
+  siamese_kpconv       provereno (najvece odstupanje F1 po sceni 0.00004)
+  siamese_pointnet     provereno (najvece odstupanje F1 po sceni 0.00004)
+  siamese_pointnet2    provereno (najvece odstupanje F1 po sceni 0.00004)
+  siamgcn              provereno (najvece odstupanje F1 po sceni 0.00004)
+
+== indoorcd ==
+  randla               provereno (najvece odstupanje F1 po sceni 0.00005)
+  siamese_kpconv       provereno (najvece odstupanje F1 po sceni 0.00005)
+  siamese_pointnet     provereno (najvece odstupanje F1 po sceni 0.00005)
+  siamese_pointnet2    provereno (najvece odstupanje F1 po sceni 0.00005)
+  siamgcn              provereno (najvece odstupanje F1 po sceni 0.00005)
+
+Zapisano u D:\Faks\Doktorske studije\Disertacija\Disertacija\analize\fpr: 22 kombinacija, 17226 kvadara

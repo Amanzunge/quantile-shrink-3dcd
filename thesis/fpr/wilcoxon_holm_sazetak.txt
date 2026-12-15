@@ -1,0 +1,31 @@
+Holm-ova korekcija (22 kombinacije):
+  H2a     fiksni prag 0,5                          p = 0.00096  p_Holm = 0.00480  znacajno
+  H2a     jedinstveni prag (validacija)            p = 0.50693  p_Holm = 1.00000  nije
+  H2a     temperaturno skaliranje                  p = 0.35119  p_Holm = 1.00000  nije
+  H2a     Platt-ovo skaliranje                     p = 1.00000  p_Holm = 1.00000  nije
+  H2a     izotonicna regresija                     p = 1.00000  p_Holm = 1.00000  nije
+  H2b     fiksni prag 0,5                          p = 0.00010  p_Holm = 0.00030  znacajno
+  H2b     jedinstveni prag (validacija)            p = 0.00847  p_Holm = 0.00847  znacajno
+  H2b     temperaturno skaliranje                  p = 0.00035  p_Holm = 0.00069  znacajno
+  H2b     Platt-ovo skaliranje                     p = 0.00000  p_Holm = 0.00001  znacajno
+  H2b     izotonicna regresija                     p = 0.00002  p_Holm = 0.00007  znacajno
+  H3 FPR  cisto lokalna procena (bez skupljanja)   p = 0.24776  p_Holm = 0.24776  nije
+  H3 FPR  Otsu-ov prag po kvadru                   p = 0.00084  p_Holm = 0.00167  znacajno
+  H3 F1   cisto lokalna procena (bez skupljanja)   p = 0.00001  p_Holm = 0.00002  znacajno
+  H3 F1   Otsu-ov prag po kvadru                   p = 0.00001  p_Holm = 0.00002  znacajno
+
+Izostavljanje jednog modela ili skupa (10 smanjenih skupova kombinacija): odluka posle Holm-a
+  H2a     fiksni prag 0,5                          pun: znac.; najveci p_Holm 0.0667; menja se u: skup indoorcd (p_Holm 0.0667)
+  H2a     jedinstveni prag (validacija)            pun: nije; najveci p_Holm 1.0000; menja se u: nijednom
+  H2a     temperaturno skaliranje                  pun: nije; najveci p_Holm 1.0000; menja se u: nijednom
+  H2a     Platt-ovo skaliranje                     pun: nije; najveci p_Holm 1.0000; menja se u: nijednom
+  H2a     izotonicna regresija                     pun: nije; najveci p_Holm 1.0000; menja se u: nijednom
+  H2b     fiksni prag 0,5                          pun: znac.; najveci p_Holm 0.0029; menja se u: nijednom
+  H2b     jedinstveni prag (validacija)            pun: znac.; najveci p_Holm 0.0667; menja se u: skup urb3dcd_v2_ms (p_Holm 0.0667)
+  H2b     temperaturno skaliranje                  pun: znac.; najveci p_Holm 0.0155; menja se u: nijednom
+  H2b     Platt-ovo skaliranje                     pun: znac.; najveci p_Holm 0.0008; menja se u: nijednom
+  H2b     izotonicna regresija                     pun: znac.; najveci p_Holm 0.0017; menja se u: nijednom
+  H3 FPR  cisto lokalna procena (bez skupljanja)   pun: nije; najveci p_Holm 0.8069; menja se u: nijednom
+  H3 FPR  Otsu-ov prag po kvadru                   pun: znac.; najveci p_Holm 0.0267; menja se u: nijednom
+  H3 F1   cisto lokalna procena (bez skupljanja)   pun: znac.; najveci p_Holm 0.0003; menja se u: nijednom
+  H3 F1   Otsu-ov prag po kvadru                   pun: znac.; najveci p_Holm 0.0003; menja se u: nijednom
