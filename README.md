@@ -67,9 +67,9 @@ The full artefact set is 70 GB, which does not belong on GitHub. The split is:
 | All result tables and paper figures | this repo, `results/`, `results/paper_figures/` | ~5 MB |
 | Training and inference logs (47 runs) | this repo, next to each model | ~350 KB |
 | Doctoral thesis analyses (false positive rate per rule, hypothesis tests) | this repo, `thesis/`, see [thesis/README.md](thesis/README.md) | ~2 MB |
-| **Frozen per-scene predictions** (1,263 `.npz`) | Zenodo `[DOI to be added]` | 13 GB |
-| **Ablation predictions** (2,666 `.npz`) | Zenodo `[DOI to be added]` | 45 GB |
-| **Model checkpoints** (95 `.pt`) | Zenodo `[DOI to be added]` | included above |
+| **Frozen per-scene predictions** (1,263 `.npz`) | Zenodo [10.5281/zenodo.25273051](https://doi.org/10.5281/zenodo.25273051) | 13 GB |
+| **Ablation predictions** (2,666 `.npz`) | Zenodo [10.5281/zenodo.25276448](https://doi.org/10.5281/zenodo.25276448) | 45 GB |
+| **Model checkpoints** (95 `.pt`) | Zenodo, in the two records above | included above |
 | Raw datasets | original providers, see [Datasets](#datasets) | 10 GB |
 
 Every table and figure in the paper is CPU-reproducible from the Zenodo prediction
@@ -89,7 +89,7 @@ git clone https://github.com/Amanzunge/quantile-shrink-3dcd.git && cd quantile-s
 python -m pip install -r requirements.txt
 ```
 
-Download the prediction archive from Zenodo and unpack it so that `predictions/` and
+Download the prediction archive from Zenodo ([10.5281/zenodo.25273051](https://doi.org/10.5281/zenodo.25273051); the ablations are in [10.5281/zenodo.25276448](https://doi.org/10.5281/zenodo.25276448)) and unpack it so that `predictions/` and
 `ablations/` sit at the repository root (they already exist here, holding only the logs).
 Then:
 
